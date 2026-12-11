@@ -1,106 +1,264 @@
-# insurance-policy-api
+# Insurance Policy API
 
-Node.js + Express + MongoDB. The data sheet from the assessment is in `data/data-sheet.csv` (1198 rows).
+A Node.js and Express API for importing insurance data into MongoDB, searching policies, scheduling messages, and monitoring CPU usage.
 
-## Running
+## Technology
 
-With Docker (MongoDB and the API):
+- Node.js and Express
+- MongoDB and Mongoose
+- Multer for file uploads
+- Worker threads for CSV/XLSX import processing
+- Swagger UI with a static OpenAPI 3 specification
+- Jest and Supertest
 
-```
+## Running the Project
+
+### Docker
+
+Start MongoDB and the API:
+
+```bash
 docker compose up --build
 ```
 
-Or run only MongoDB in Docker and the API locally:
+The API runs at `http://localhost:3000` by default.
 
-```
+### MongoDB with Docker, API locally
+
+```bash
 docker compose up -d mongo
 npm install
 cp .env.example .env
-npm start
+npm run dev
 ```
 
-`npm start` runs the server with the CPU monitor. `npm run dev` runs the server alone.
+Use `npm start` to run the server through the CPU monitor.
 
-## Collections
+### Environment Variables
 
-- **agents**: agentName
-- **users**: firstName, dob, address, phoneNumber, state, zipCode, email, gender, userType (unique on email + firstName, since some people in the sheet share an email)
-- **accounts**: accountName, userId
-- **lobs**: categoryName
-- **carriers**: companyName
-- **policies**: policyNumber, policyStartDate, policyEndDate, policyCategoryId, companyCollectionId, userId
+```env
+PORT=3000
+MONGO_URI=mongodb://127.0.0.1:27017/insurance_db
+TZ=Asia/Kolkata
 
-## APIs
-
-### Swagger documentation
-
-When the server is running, open:
-
-- Swagger UI: `http://localhost:3000/api-docs`
-- OpenAPI JSON: `http://localhost:3000/api-docs/openapi.json`
-
-### Upload file
-
-`POST /api/upload` (form-data, key `file`, .xlsx or .csv)
-
+CPU_LIMIT=70
+CPU_CHECK_INTERVAL_MS=1000
+CPU_HIGH_READINGS=3
+CPU_STARTUP_DELAY_MS=5000
+ENABLE_CPU_TEST=false
+SCHEDULER_INTERVAL_MS=1000
 ```
+
+## Swagger Documentation
+
+Open Swagger UI:
+
+```text
+http://localhost:3000/api-docs
+```
+
+Swagger uses the static OpenAPI specification in `src/config/swagger.js`. The route mounting is centralized in `src/routes/mainRouter.js`, while Multer configuration is stored in `src/middlewares/uploadMiddleware.js`.
+
+## API Endpoints
+
+Base URL:
+
+```text
+http://localhost:3000
+```
+
+### Health
+
+```http
+GET /health
+```
+
+Example:
+
+```bash
+curl http://localhost:3000/health
+```
+
+### Upload Insurance Data
+
+```http
+POST /api/upload
+```
+
+Content type: `multipart/form-data`
+
+Field name:
+
+```text
+file
+```
+
+Supported formats:
+
+- `.csv`
+- `.xlsx`
+
+Maximum file size:
+
+- `50 MB`
+
+Example:
+
+```bash
 curl -F "file=@data/data-sheet.csv" http://localhost:3000/api/upload
 ```
 
-The file is processed in a worker thread. Records are upserted, so uploading the same file again won't create duplicates. Rows without email, firstname, policy number, category or carrier are skipped.
+The upload is parsed and imported in a separate worker thread, so file-processing work does not execute on the main Express event loop. Records are upserted to prevent duplicate imports.
 
-### Search policy by username
+Rows are skipped when required values such as email, first name, policy number, category, or carrier are missing.
 
-`GET /api/policies/search?username=Tom`
+### Search Policies by Username
 
-Searches by the user's first name (case-insensitive).
+```http
+GET /api/policies/search?username=Tom
+```
 
-### Policies grouped by user
+Example:
 
-`GET /api/policies/by-user`
+```bash
+curl "http://localhost:3000/api/policies/search?username=Tom"
+```
 
-### Schedule a message
+Search is case-insensitive.
 
-`POST /api/messages/schedule`
+### Policies Grouped by User
+
+```http
+GET /api/policies/by-user
+```
+
+Example:
+
+```bash
+curl http://localhost:3000/api/policies/by-user
+```
+
+### Schedule a Message
+
+```http
+POST /api/messages/schedule
+Content-Type: application/json
+```
+
+Request example:
 
 ```json
-{ "message": "Hello", "day": "2026-12-25", "time": "10:30" }
+{
+  "message": "Renewal reminder",
+  "day": "2026-12-25",
+  "time": "10:30"
+}
 ```
 
-`day` can be a date (`YYYY-MM-DD` or `DD-MM-YYYY`) or a weekday (`monday` = next Monday). `time` can be `HH:mm` or `hh:mm AM/PM`. The server's time zone is used (`TZ` in .env).
+Example:
 
-The message is saved in `scheduledmessages`, and a job running every second inserts it into the `messages` collection when it's due. Since the jobs are stored in the DB, they aren't lost if the server restarts.
-
-- `GET /api/messages/schedule/:id`: status of a scheduled message
-- `GET /api/messages`: inserted messages
-
-## CPU monitor
-
-`src/monitor.js` runs the server as a child process and checks its CPU usage every second using `pidusage`. If usage is 70% or more for 3 readings in a row, it restarts the server. It also restarts the server if it crashes.
-
-Settings in .env: `CPU_LIMIT`, `CPU_CHECK_INTERVAL_MS`, `CPU_HIGH_READINGS`.
-
-To test it, set `ENABLE_CPU_TEST=true` and call:
-
+```bash
+curl -X POST http://localhost:3000/api/messages/schedule \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Renewal reminder","day":"2026-12-25","time":"10:30"}'
 ```
+
+Day formats:
+
+- `YYYY-MM-DD`, for example `2026-12-25`
+- `DD-MM-YYYY`, for example `25-12-2026`
+- A weekday name such as `monday`
+
+Time formats:
+
+- `HH:mm`, for example `10:30`
+- `hh:mm AM/PM`, for example `10:30 AM`
+
+A scheduler checks for due jobs every second. Jobs remain in MongoDB and are recovered after a server restart.
+
+### Get Scheduled Message Status
+
+```http
+GET /api/messages/schedule/:id
+```
+
+Example:
+
+```bash
+curl http://localhost:3000/api/messages/schedule/<message-id>
+```
+
+### Get Inserted Messages
+
+```http
+GET /api/messages
+```
+
+Example:
+
+```bash
+curl http://localhost:3000/api/messages
+```
+
+## CPU Monitor
+
+`npm start` runs `src/monitor.js`, which starts the API as a child process and checks CPU usage every second.
+
+The server restarts after the configured number of consecutive high CPU readings and also restarts when it crashes.
+
+Enable CPU load testing:
+
+```env
+ENABLE_CPU_TEST=true
+```
+
+Then call:
+
+```http
+GET /test/cpu-load?ms=15000
+```
+
+Example:
+
+```bash
 curl "http://localhost:3000/test/cpu-load?ms=15000"
 ```
 
+The duration is limited to 60,000 milliseconds.
+
+## Project Structure
+
+```text
+src/
+  app.js
+  server.js
+  monitor.js
+  config/
+  controllers/
+  helpers/
+  jobs/
+  middlewares/
+  models/
+  routes/
+  workers/
+ tests/
+ uploads/
+ data/
+```
+
+`src/routes/mainRouter.js` centrally registers the API route modules.
+
 ## Tests
 
-Jest + Supertest.
-
-```
-npm run test:unit          # no database needed
-npm run test:integration   # runs the APIs against MongoDB
-npm test                   # everything
+```bash
+npm run test:unit
+npm run test:integration
+npm test
 ```
 
-Unit tests cover the date and file parsing, the import logic (including the full data sheet), request validation and the CPU monitor.
+The integration tests run against an in-memory MongoDB server by default. To use Docker MongoDB:
 
-Integration tests upload the data, call every endpoint and check what's stored in MongoDB. They start an in-memory MongoDB by default (the first run downloads the MongoDB binary). To use the Docker MongoDB instead:
-
-```
+```bash
 docker compose up -d mongo
 TEST_MONGO_URI=mongodb://127.0.0.1:27017/policy_test npm run test:integration
 ```
