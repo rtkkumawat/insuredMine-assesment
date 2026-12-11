@@ -1,0 +1,40 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: policy-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: insurance_db
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build: .
+    container_name: policy-api
+    restart: unless-stopped
+    init: true
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      MONGO_URI: mongodb://mongo:27017/insurance_db
+      TZ: ${TZ:-Asia/Kolkata}
+      CPU_LIMIT: ${CPU_LIMIT:-70}
+      CPU_CHECK_INTERVAL_MS: ${CPU_CHECK_INTERVAL_MS:-1000}
+      CPU_HIGH_READINGS: ${CPU_HIGH_READINGS:-3}
+      ENABLE_CPU_TEST: ${ENABLE_CPU_TEST:-false}
+      SCHEDULER_INTERVAL_MS: ${SCHEDULER_INTERVAL_MS:-1000}
+
+volumes:
+  mongo-data:

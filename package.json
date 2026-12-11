@@ -1,0 +1,39 @@
+{
+  "name": "insurance-policy-api",
+  "version": "1.0.0",
+  "description": "Insurance policy API",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "jest --runInBand",
+    "start": "node src/monitor.js",
+    "dev": "node src/server.js",
+    "test:unit": "jest tests/unit",
+    "test:integration": "jest --runInBand tests/integration"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "mongoose": "^9.13.4",
+    "multer": "^2.5.0",
+    "pidusage": "^4.1.0"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^12.0.0",
+    "supertest": "^7.3.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 30000,
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/tests/fixtures/",
+      "/tests/integration/setup.js"
+    ]
+  }
+}
