@@ -5,7 +5,7 @@ const swaggerSpec = {
     version: '1.0.0',
     description: 'API for importing insurance data, searching policies, and scheduling messages.',
   },
-  servers: [{ url: 'http://localhost:3000', description: 'Local server' }],
+  servers: [{ url: '/', description: 'Current server' }],
   tags: [
     { name: 'Upload', description: 'Insurance data imports' },
     { name: 'Policies', description: 'Policy search and aggregation' },

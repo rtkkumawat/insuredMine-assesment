@@ -7,7 +7,9 @@ let memoryServer;
 const startDB = async () => {
   let uri = process.env.TEST_MONGO_URI;
   if (!uri) {
-    memoryServer = await MongoMemoryServer.create();
+    memoryServer = await MongoMemoryServer.create({
+      binary: { version: '7.0.14' },
+    });
     uri = memoryServer.getUri('policy_test');
   }
   // the upload worker reads MONGO_URI, so set it before the app is loaded
