@@ -1,7 +1,13 @@
 const express = require('express');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./config/swagger');
 
 const app = express();
 app.use(express.json());
+
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customSiteTitle: 'Insurance Policy API Documentation',
+}));
 
 app.use('/api/upload', require('./routes/uploadRoutes'));
 app.use('/api/policies', require('./routes/policyRoutes'));

@@ -32,6 +32,13 @@ npm start
 
 ## APIs
 
+### Swagger documentation
+
+When the server is running, open:
+
+- Swagger UI: `http://localhost:3000/api-docs`
+- OpenAPI JSON: `http://localhost:3000/api-docs/openapi.json`
+
 ### Upload file
 
 `POST /api/upload` (form-data, key `file`, .xlsx or .csv)
