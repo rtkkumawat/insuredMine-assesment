@@ -9,9 +9,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customSiteTitle: 'Insurance Policy API Documentation',
 }));
 
-app.use('/api/upload', require('./routes/uploadRoutes'));
-app.use('/api/policies', require('./routes/policyRoutes'));
-app.use('/api/messages', require('./routes/messageRoutes'));
+app.use(require('./routes/mainRouter'));
 
 app.get('/health', (req, res) => res.json({ status: 'ok', pid: process.pid }));
 
